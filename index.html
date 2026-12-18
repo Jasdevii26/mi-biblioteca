@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="bib-version" content="1">
+<meta name="bib-version" content="2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi biblioteca</title>
@@ -448,7 +448,7 @@ svg.i{width:1em;height:1em;fill:currentColor;vertical-align:-.12em}
  </form>
 </div>
 <datalist id="autores"></datalist><datalist id="generos"></datalist><datalist id="editoriales"></datalist>
-<script type="application/json" id="data" data-at="1797561213390">[]</script>
+<script type="application/json" id="data" data-at="1797563424366">[]</script>
 <script type="application/json" id="catsData">[]</script>
 
 <script>
@@ -688,9 +688,13 @@ function catSVG(p,angel){
 }
 const SPOT={plant:[17,96],bowlF:[58,30],bowlW:[73,30],litter:[88,60]};
 let G={food:60,water:60,clumps:2,leaves:7,vom:[],t:Date.now()};
-try{const s=JSON.parse(localStorage.getItem("bib-gatos-v1")||"null");if(s&&typeof s==="object")G=Object.assign(G,s)}catch{}
-{const m=Math.max(0,(Date.now()-(G.t||Date.now()))/60000);G.food=Math.max(0,G.food-m/6);G.water=Math.max(0,G.water-m/5);G.clumps=Math.min(6,G.clumps+Math.floor(m/45));G.leaves=Math.min(7,G.leaves+Math.floor(m/40));if(!Array.isArray(G.vom))G.vom=[];G.vom=G.vom.slice(0,6);G.t=Date.now()}
-const saveG=()=>{G.t=Date.now();try{localStorage.setItem("bib-gatos-v1",JSON.stringify(G))}catch{}};
+const PETS=window.BibApp&&window.BibApp.getPets?window.BibApp:null;
+try{const s=JSON.parse((PETS&&PETS.getPets())||localStorage.getItem("bib-gatos-v1")||"null");if(s&&typeof s==="object")G=Object.assign(G,s)}catch{}
+function decayG(){const now=Date.now(),m=Math.max(0,(now-(G.t||now))/60000);G.food=Math.max(0,G.food-m/6);G.water=Math.max(0,G.water-m/5);const t0c=Math.min(now,G.tc||G.t||now),nc=Math.floor((now-t0c)/2700000);G.clumps=Math.min(6,G.clumps+nc);G.tc=t0c+nc*2700000;const t0l=Math.min(now,G.tl||G.t||now),nl=Math.floor((now-t0l)/2400000);G.leaves=Math.min(7,G.leaves+nl);G.tl=t0l+nl*2400000;if(!Array.isArray(G.vom))G.vom=[];G.vom=G.vom.slice(0,6);G.t=now}
+decayG();
+const saveG=()=>{G.t=Date.now();const j=JSON.stringify(G);try{localStorage.setItem("bib-gatos-v1",j)}catch{}try{if(PETS)PETS.setPets(j)}catch{}};
+window.bibPets=()=>{try{const s=JSON.parse((PETS&&PETS.getPets())||"null");if(s&&typeof s==="object"&&(s.t||0)>=(G.t||0)){Object.assign(G,s);decayG();if(typeof renderRoom==="function")renderRoom()}}catch{}};
+if(PETS&&!PETS.getPets())saveG();
 const KS=[0,1,2,3].map(i=>({i,x:20+i*20,y:12+(i%2)*34,full:50+Math.random()*40,wet:50+Math.random()*40,poop:Math.random()*60,busy:0,el:null}));
 
 /* librero */
