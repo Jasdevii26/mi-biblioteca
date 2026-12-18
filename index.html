@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="bib-version" content="1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi biblioteca</title>
+<meta name="claude:search" content="Una app personal para llevar el inventario de una biblioteca en casa, con portadas reales de cada libro. Se marcan libros como leídos, en curso o abandonados, se filtran por ubicación y género, y se ven estadísticas de lectura. La pantalla principal es una sala con un librero giratorio de madera, cuatro gatos que comen, beben y usan el arenero, un gatito angelito que flota, y una planta que los gatos mordisquean; hay minijuegos de cuidar mascotas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3efeb,#161210);--ink:light-dark(#241c18,#f1e9e3);--mut:light-dark(#6f6159,#b3a49a);--card:light-dark(#fff,#221b18);--line:light-dark(#e4dbd3,#3a2f2a);
+--wood:#6e4529;--wood2:#4b2d19;--wood3:#2f1c10;--board:#93603a;--acc:#f28c28;--acc2:#ffb35c;--ok:#3f9b6e;--cat:#2b2321;
+--fic:#7b5ea7;--nof:#3a7bd5;--aca:#d9822b;--inf:#c99a06;--rel:#2a9d8f;--sin:#8a948f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+svg.i{width:1em;height:1em;fill:currentColor;vertical-align:-.12em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.bar{background:var(--wood3);color:#f6ece4;position:sticky;top:0;z-index:10;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;height:58px}
+.logo{display:flex;align-items:center;gap:9px;min-width:0}
+.logo svg{width:34px;height:34px;flex:none}
+.bar h1{font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:3px}
+.save{font-size:12px;color:#d6c3b5;display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:48%;overflow:hidden}.save span:last-child{overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:#7bd8a3;flex:none}.dot.busy{background:var(--acc)}.dot.off{background:#e57373}
+.view{display:none}.view.on{display:block}
+.sec{margin:26px 0}.sec h2{font-size:24px;margin-bottom:10px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.sec-h h2{margin:0}
+.link{background:none;border:0;color:var(--acc);font-weight:800;font-size:14px;cursor:pointer;padding:8px 0}
+.empty{display:flex;align-items:center;gap:14px;padding:16px;color:var(--mut);border:2px dashed var(--line);border-radius:16px;font-size:14px;text-align:left}
+.empty svg{width:64px;height:46px;flex:none;fill:currentColor;color:var(--mut);opacity:.75}
+
+/* hero bookcase */
+.hero{background:radial-gradient(120% 90% at 70% 0%,#5a3820,#2f1c10 70%);color:#f6ece4;padding:14px 0 26px}
+.prog{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:6px 0 18px}
+.prog b{font:800 clamp(40px,10vw,56px)/.95 "Baloo 2",sans-serif;color:#fff}
+.prog p{margin:2px 0 0;color:#e2cfc1;font-size:15px}
+.yarn{position:relative;height:26px;display:flex;align-items:center}
+.yarn .tr{position:absolute;left:0;right:0;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 6px,transparent 6px 10px)}
+.yarn .fl{position:absolute;left:0;height:5px;border-radius:3px;background:repeating-linear-gradient(115deg,var(--acc) 0 5px,var(--acc2) 5px 8px);transition:width .6s}
+.yarn svg{position:absolute;width:26px;height:26px;transform:translateX(-13px);transition:left .6s}
+.case{position:relative;margin-top:62px;background:linear-gradient(90deg,var(--wood2),var(--wood) 6%,var(--wood) 94%,var(--wood2));border-radius:6px;padding:10px 12px 12px;box-shadow:0 18px 30px rgba(0,0,0,.45),inset 0 0 0 3px rgba(0,0,0,.18)}
+.case::before{content:"";position:absolute;left:-6px;right:-6px;top:-12px;height:14px;border-radius:4px;background:linear-gradient(#a26c43,#7a4b2c);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.cat{position:absolute;right:8%;bottom:calc(100% - 28px);width:104px;height:auto;overflow:visible;z-index:2}
+.cat .eye{transform-box:fill-box;transform-origin:center;animation:blink 6s infinite}
+.cat .tail{transform-origin:70px 100px;animation:sway 4s ease-in-out infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
+.cell{background:linear-gradient(#24150b,#3a2414 70%);border-radius:3px;padding:8px 8px 0;margin-bottom:10px;box-shadow:inset 0 10px 14px rgba(0,0,0,.55)}
+.cell:last-child{margin-bottom:0}
+.plate{display:inline-block;font:700 12px Nunito,sans-serif;color:#3b2a12;background:linear-gradient(#e9cf8f,#c69b4a);border-radius:3px;padding:1px 8px;margin:0 0 6px;box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.row{display:flex;align-items:end;gap:1px;height:96px;overflow:hidden}
+.sp{flex:0 0 auto;border-radius:2px 2px 0 0;cursor:pointer;background-image:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 22%,rgba(255,255,255,.18) 45%,rgba(0,0,0,0) 62%,rgba(0,0,0,.32)),linear-gradient(transparent 12%,rgba(255,255,255,.25) 12%,rgba(255,255,255,.25) 14%,transparent 14%,transparent 84%,rgba(255,255,255,.22) 84%,rgba(255,255,255,.22) 86%,transparent 86%)}
+.sp.un{filter:brightness(.5) saturate(.55)}
+.board{height:12px;margin:0 -8px;background:linear-gradient(#b07a4d,#7d4f2e);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.legend{font-size:13px;color:#e2cfc1;margin-top:16px;display:flex;gap:6px 16px;flex-wrap:wrap}
+
+/* covers */
+.cv{position:relative;display:block;aspect-ratio:2/3;width:100%;border-radius:2px 5px 5px 2px;overflow:hidden;background:#ccc;box-shadow:0 1px 1px rgba(0,0,0,.2),0 6px 12px -4px rgba(0,0,0,.45)}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.18) 3%,rgba(0,0,0,.08) 6%,transparent 10%,transparent 94%,rgba(0,0,0,.12));pointer-events:none}
+.gen{display:flex;flex-direction:column;justify-content:space-between;padding:12% 10% 10% 14%;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff),color-mix(in srgb,var(--c) 70%,#000))}
+.gen b{hyphens:auto;overflow-wrap:break-word;font:700 clamp(11px,3.4cqw,15px)/1.1 "Baloo 2",sans-serif;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.gen small{font-size:10px;opacity:.85;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gen svg{width:22%;height:auto;fill:rgba(255,255,255,.55);align-self:flex-end}
+.cvw{container-type:inline-size}
+
+/* face-out shelf strip */
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 14px 0;background:linear-gradient(transparent calc(100% - 14px),var(--board) calc(100% - 14px));border-radius:4px;scrollbar-width:none}
+.strip>*{scroll-snap-align:start;flex:0 0 108px;padding-bottom:20px;text-align:left;background:none;border:0;cursor:pointer;position:relative}
+.strip .cap{display:block;font-size:12px;font-weight:700;line-height:1.2;margin-top:6px;max-height:2.4em;overflow:hidden;color:var(--ink)}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;cursor:pointer;overflow:hidden}
+.tile b{display:block;font:800 30px/1.05 "Baloo 2",sans-serif}.tile span{font-size:13px;color:var(--mut);font-weight:600}
+.tile svg{position:absolute;right:-6px;bottom:-8px;width:46px;height:46px;fill:var(--acc);opacity:.18;transform:rotate(-18deg)}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+
+/* library tools */
+.tools{display:grid;gap:10px;padding:14px 0 6px}
+.srow{display:flex;gap:8px}
+.search{flex:1;height:46px;border:1px solid var(--line);border-radius:23px;padding:0 18px;background:var(--card);font-size:16px}
+.sel{height:46px;border:1px solid var(--line);border-radius:23px;padding:0 12px;background:var(--card);font-size:15px}
+.step{display:grid;gap:6px}.step[hidden]{display:none}
+.sl{font-size:12px;font-weight:800;color:var(--mut)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.chip small{opacity:.65;margin-left:5px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{height:46px;padding:0 18px;border-radius:23px;border:0;background:var(--acc);color:#2b1606;font-weight:800;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:#b3412e;color:#fff}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:13px;margin:8px 0 12px}
+.vt{display:flex;border:1px solid var(--line);border-radius:19px;overflow:hidden;flex:none}
+.vt button{height:36px;padding:0 12px;border:0;background:var(--card);cursor:pointer;font-weight:700;font-size:13px}
+.vt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* shelf grid */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));column-gap:0;background:var(--wood2);border-radius:6px;padding:0 8px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.2)}
+.slot{position:relative;padding:18px 9px 0;background:linear-gradient(#24150b 0,#3a2414 calc(100% - 14px),var(--board) calc(100% - 14px),#7d4f2e 100%);cursor:pointer;text-align:left;border:0;display:block}
+.slot .cv{margin-bottom:14px}
+.slot.un .cv img,.slot.un .gen{filter:saturate(.75)}
+.badge{position:absolute;z-index:2;top:12px;right:4px;width:34px;height:34px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);padding:0;font-size:16px}
+.badge svg{width:18px;height:18px;fill:currentColor}
+.b0{background:rgba(255,255,255,.92);color:#8a7c73;border-style:dashed;border-color:#8a7c73}
+.b1{background:#3a7bd5;color:#fff}.b2{background:var(--ok);color:#fff}.b3{background:#6f6159;color:#fff}
+
+/* list */
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px 10px 10px;text-align:left;width:100%;cursor:pointer}
+.item .cvw{grid-row:1/4}
+.it{font:700 17px/1.15 "Baloo 2",sans-serif}
+.ia{grid-column:2;color:var(--mut);font-size:13px}
+.ix{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.tag{font-size:12px;padding:2px 9px;border-radius:10px;background:color-mix(in srgb,var(--c) 15%,transparent);white-space:nowrap;font-weight:600}
+.tag.o{background:none;border:1px solid var(--line)}
+.tag.w{color:#c0392b;border:1px solid currentColor;background:none}
+.st{grid-row:1/3;grid-column:3;font-size:12px;font-weight:800;padding:6px 11px;border-radius:15px;border:1px dashed var(--mut);white-space:nowrap;cursor:pointer;background:none;display:inline-flex;align-items:center;gap:5px}
+.st svg{width:14px;height:14px;fill:currentColor}
+.st.s1{background:#e8f0fe;border:1px solid #3a7bd5;color:#1f4f9a}.st.s2{background:var(--ok);border:1px solid var(--ok);color:#fff}.st.s3{background:none;border:1px solid var(--line);color:var(--mut)}
+:root[data-theme=dark] .st.s1{background:#1d3150;color:#bcd3ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .st.s1{background:#1d3150;color:#bcd3ff}}
+.paws{color:var(--acc);display:inline-flex;gap:1px;vertical-align:-2px}.paws svg{width:13px;height:13px;fill:currentColor}.paws .off{opacity:.25}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+
+/* stats */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h3{font-size:20px;margin-bottom:12px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px}
+.hb .tr{height:12px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px;overflow:hidden;position:relative}
+.hb .tr i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.hb .tr i.al{opacity:.3}
+.hb b{font-weight:800;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:120px}
+.months div{display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;font-size:11px;color:var(--mut);gap:4px}
+.months i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+
+/* nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;height:70px}
+.nb{background:none;border:0;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut);cursor:pointer;height:100%;align-content:center}
+.nb svg{width:25px;height:25px}
+.nb[aria-current=page]{color:var(--ink)}
+.nb[aria-current=page] svg{color:var(--acc)}
+.fab{justify-self:center;width:60px;height:60px;border-radius:50%;border:4px solid var(--card);background:var(--acc);color:#2b1606;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.28);transform:translateY(-14px);display:grid;place-items:center;padding:0}
+.fab svg{width:30px;height:30px;fill:currentColor}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#241c18;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100% - 24px)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast button{background:none;border:0;color:var(--acc2);font-weight:800;cursor:pointer;height:36px}
+
+/* editor */
+.ov{position:fixed;inset:0;background:rgba(20,12,8,.6);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.ov.open{display:flex}
+.dlg{background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.ov{align-items:center;padding:20px}.dlg{border-radius:22px}}
+.dlg h2{font-size:26px;margin-bottom:14px}
+.cvedit{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
+.cvedit .acts2{display:grid;gap:8px}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f>label,.f>.lab{font-size:13px;font-weight:800;color:var(--mut)}
+.f input,.f select,.f textarea{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px;width:100%}
+.f textarea{height:76px;padding:10px 12px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg .chip{flex:1 1 auto;height:42px;border-radius:10px}
+.rate{display:flex;gap:2px}.rate button{background:none;border:0;color:var(--line);cursor:pointer;width:42px;height:44px;padding:0;display:grid;place-items:center}
+.rate button svg{width:28px;height:28px;fill:currentColor}
+.rate button.on{color:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:8px}.acts div{display:flex;gap:8px}
+.confirm{display:none;background:color-mix(in srgb,#b3412e 12%,transparent);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;align-items:center;gap:10px;flex-wrap:wrap}.confirm.on{display:flex}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ===== sala con librero giratorio y gatos ===== */
+.room{background:linear-gradient(#3a2618,#4a3020);color:#f6ece4;padding:12px 0 0;overflow:hidden}
+.rtop{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rtop b{font:800 clamp(34px,9vw,48px)/.95 "Baloo 2",sans-serif;color:#fff}
+.rtop p{margin:2px 0 0;color:#e2cfc1;font-size:14px}
+.rtop .yarn{flex:1 1 100%}
+.mycats{margin-left:auto;height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.need{font-size:12px;font-weight:700;color:#e9d9cc}
+.need .nb2{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:4px}
+.need .nb2 i{display:block;height:100%;border-radius:4px;transition:width .5s}
+.need.low{color:#ffb39a}
+.stage{position:relative;height:clamp(470px,62vh,560px);max-width:780px;margin:0 auto;
+ background:
+  radial-gradient(60% 45% at 50% 30%,rgba(255,214,160,.22),transparent 70%),
+  linear-gradient(#d9c2a6 0,#cdb393 calc(100% - 158px),#7a5233 calc(100% - 158px),#8f6340 calc(100% - 150px),#a87650 100%);
+ border-radius:14px 14px 0 0;touch-action:pan-y;isolation:isolate;z-index:0}
+.stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;border-radius:0;
+ background:repeating-linear-gradient(90deg,transparent 0 23%,rgba(0,0,0,.12) 23% 23.4%),linear-gradient(transparent,rgba(0,0,0,.18));pointer-events:none}
+.win{position:absolute;left:6%;top:22px;width:22%;max-width:150px;aspect-ratio:3/4;border:7px solid #f3e6d6;border-radius:6px;background:linear-gradient(#9fd0f0,#cfe9f7 60%,#e8f3e0);box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
+.win::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(50% - 3px),#f3e6d6 calc(50% - 3px) calc(50% + 3px),transparent calc(50% + 3px)),linear-gradient(transparent calc(50% - 3px),#f3e6d6 calc(50% - 3px) calc(50% + 3px),transparent calc(50% + 3px))}
+.frame{position:absolute;right:7%;top:34px;width:16%;max-width:110px;aspect-ratio:1;border:6px solid #6e4529;background:#f7efe4;display:grid;place-items:center;border-radius:3px}
+.frame svg{width:70%;height:70%;fill:#c9a27a}
+
+/* librero giratorio */
+.stage{--F:clamp(148px,40vw,210px);--H:calc(var(--F)*1.72)}
+.rb{position:absolute;left:50%;bottom:118px;width:var(--F);height:var(--H);transform:translateX(-50%);perspective:1100px;perspective-origin:50% -30%;z-index:5;cursor:grab;touch-action:pan-y}
+.rb.drag{cursor:grabbing}
+.drum{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.3,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(90deg,#3f2615,#5c3a22 8%,#5c3a22 92%,#3f2615);padding:16px 8px 8px;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.face .lbl{position:absolute;top:2px;left:50%;transform:translateX(-50%);font:800 10px Nunito,sans-serif;color:#3b2a12;background:linear-gradient(#ecd496,#c69b4a);border-radius:3px;padding:0 6px;white-space:nowrap}
+.shf{display:flex;align-items:end;gap:1px;padding:4px 3px 0;background:linear-gradient(#20130a,#35210f 75%);border-bottom:8px solid #a06c43;box-shadow:inset 0 8px 10px rgba(0,0,0,.6);overflow:hidden}
+.face .sp{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.face .sp span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 7.5px/1 Nunito,sans-serif;color:rgba(255,255,255,.88);white-space:nowrap;max-height:88%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+.tp{position:absolute;left:0;top:calc(var(--F)/-2);width:var(--F);height:var(--F);transform:rotateX(90deg);background:radial-gradient(#8a5a36,#5c3a22);box-shadow:inset 0 0 0 4px #3f2615}
+.lazy{position:absolute;left:50%;bottom:104px;width:calc(var(--F,180px)*1.25);height:30px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#4a2e1b 50%,#2c1a0e);box-shadow:0 8px 14px rgba(0,0,0,.35);z-index:4}
+.rot{position:absolute;bottom:calc(118px + var(--H,300px)/2);z-index:6;width:40px;height:40px;border-radius:50%;border:0;background:rgba(43,30,20,.75);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.rot.l{left:calc(50% - var(--F,180px)/2 - 50px)}.rot.r{left:calc(50% + var(--F,180px)/2 + 10px)}
+.flbl{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:12px;font-weight:800;color:#5a3a22;background:rgba(255,255,255,.55);border-radius:10px;padding:1px 10px;z-index:6;white-space:nowrap}
+
+/* objetos */
+.obj{position:absolute;transform:translateX(-50%);background:none;border:0;padding:0;cursor:pointer}
+.obj svg{display:block;width:100%;height:auto;overflow:visible}
+.plant{left:17%;bottom:112px;width:min(19%,110px);z-index:4}
+.plant .lf{transition:opacity .4s,transform .4s;transform-origin:50% 100%;transform-box:fill-box}
+.plant .lf.gone{opacity:0;transform:scale(.2)}
+.box{left:13%;bottom:12px;width:min(22%,120px);z-index:60}
+.bowl{bottom:20px;width:min(13%,66px)}
+#bowlF{left:58%;z-index:62}#bowlW{left:73%;z-index:62}
+.litter{left:88%;bottom:52px;width:min(20%,110px);z-index:40}
+.vomit{position:absolute;transform:translateX(-50%);width:42px;background:none;border:0;padding:0;cursor:pointer;z-index:30;animation:pop .35s}
+@keyframes pop{from{transform:translateX(-50%) scale(0)}}
+.fx{position:absolute;pointer-events:none;z-index:200;font-weight:800;color:#fff;font-size:13px}
+.kib{position:absolute;width:7px;height:6px;border-radius:40%;background:#9a5a2a;z-index:200;pointer-events:none;animation:fall .7s ease-in forwards}
+.drop{position:absolute;width:6px;height:9px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#6cc3f0;z-index:200;pointer-events:none;animation:fall .6s ease-in forwards}
+@keyframes fall{from{transform:translateY(-60px);opacity:1}to{transform:translateY(0);opacity:.2}}
+.heart{position:absolute;pointer-events:none;z-index:220;width:18px;height:18px;fill:#ff7a9a;animation:rise 1.4s ease-out forwards}
+@keyframes rise{to{transform:translateY(-60px) scale(1.4);opacity:0}}
+.spark{position:absolute;pointer-events:none;z-index:220;width:26px;height:26px;fill:#fff7c2;animation:rise 1s ease-out forwards}
+
+/* gatos */
+.kitty{position:absolute;--k:1;transform:translateX(-50%);transition:left 2.6s linear,bottom 2.6s linear;background:none;border:0;padding:0;cursor:pointer}
+.kitty svg{display:block;width:100%;height:auto;overflow:visible}
+.kitty.walk .bd{animation:bob .35s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+.kitty .hd{transition:transform .4s;transform-box:view-box;transform-origin:50% 40%}
+.kitty.eat .hd{transform:translateY(12px) rotate(4deg);animation:nib .4s ease-in-out infinite alternate}
+@keyframes nib{to{transform:translateY(15px) rotate(-3deg)}}
+.kitty .tl{transform-box:view-box;transform-origin:72% 92%;animation:sway 3.4s ease-in-out infinite}
+.kitty .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+.kitty:nth-child(2) .eye{animation-delay:1.3s}.kitty:nth-child(3) .eye{animation-delay:2.6s}.kitty:nth-child(4) .eye{animation-delay:3.4s}
+.kitty.sick .bd{animation:hic .3s ease-in-out 4}
+@keyframes hic{50%{transform:translateY(4px) scaleY(.94)}}
+.bub{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;color:#241c18;font:800 12px Nunito,sans-serif;border-radius:12px;padding:3px 9px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none}
+.bub.on{opacity:1}
+.angel{position:absolute;left:calc(50% - var(--F,180px)*.62);bottom:calc(118px + var(--H,300px) - 6px);width:74px;transform:translateX(-50%);z-index:90;background:none;border:0;padding:0;cursor:pointer;animation:float 4s ease-in-out infinite}
+.angel svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 10px rgba(255,240,190,.85))}
+@keyframes float{50%{translate:0 -10px}}
+.halo{animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{50%{opacity:.6}}
+
+/* minijuego arena */
+.game{position:fixed;inset:0;z-index:50;background:rgba(20,12,8,.7);display:none;align-items:center;justify-content:center;padding:16px}
+.game.open{display:flex}
+.gbox{background:var(--card);border-radius:22px;padding:16px;width:min(460px,100%);text-align:center}
+.gbox h2{font-size:24px;margin-bottom:4px}
+.gbox p{margin:0 0 12px;color:var(--mut);font-size:14px}
+.tray{position:relative;height:240px;border-radius:16px;background:#5d8fbf;padding:14px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.15)}
+.sand{position:relative;height:100%;border-radius:10px;background:radial-gradient(circle at 20% 30%,#efe2c6 0 2px,transparent 3px) 0 0/14px 14px,radial-gradient(circle at 70% 60%,#d8c49f 0 2px,transparent 3px) 0 0/18px 18px,#e6d4b0;cursor:pointer;overflow:hidden}
+.clump{position:absolute;width:44px;height:34px;transform:translate(-50%,-50%);border:0;padding:0;background:none;cursor:pointer}
+.clump svg{width:100%;height:100%}
+.clump.got{animation:scoop .45s forwards}
+@keyframes scoop{to{transform:translate(-50%,-140%) scale(.4);opacity:0}}
+.gstat{margin-top:12px;font-weight:800}
+.cfg{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.cfg svg{width:64px;height:auto}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <radialGradient id="kSh" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
+ <radialGradient id="kShH" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+ <linearGradient id="kLeg" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".2"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+ <linearGradient id="kEar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c97b76"/><stop offset="1" stop-color="#f6b5ad"/></linearGradient>
+ <radialGradient id="kEye" cx="45%" cy="35%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+ <radialGradient id="kGr"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+ <symbol id="paw" viewBox="0 0 24 24"><ellipse cx="5.2" cy="10" rx="2.3" ry="2.8"/><ellipse cx="9.4" cy="5.6" rx="2.3" ry="2.9"/><ellipse cx="14.6" cy="5.6" rx="2.3" ry="2.9"/><ellipse cx="18.8" cy="10" rx="2.3" ry="2.8"/><path d="M12 10.6c-3.1 0-6.4 3.9-6.4 6.8 0 2 1.5 3.1 3.3 3.1 1.3 0 2-.6 3.1-.6s1.8.6 3.1.6c1.8 0 3.3-1.1 3.3-3.1 0-2.9-3.3-6.8-6.4-6.8z"/></symbol>
+ <symbol id="sleep" viewBox="0 0 90 64"><path d="M70 48c12 2 12 13-2 13H28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><ellipse cx="47" cy="45" rx="29" ry="15"/><circle cx="22" cy="42" r="13"/><path d="M11 36l1-13 9 8zM25 30l8-10 2 13z"/><path d="M15 43q3 2 6 0M25 43q3 2 6 0" fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round"/><text x="40" y="22" font-size="13" font-family="Nunito" font-weight="800">z</text><text x="50" y="12" font-size="10" font-family="Nunito" font-weight="800">z</text></symbol>
+</svg>
+
+<header class="bar"><div class="wrap">
+ <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 4l9 8h8l9-8 2 16c0 9-7 16-15 16S5 29 5 20z" fill="#f28c28"/><path d="M10 9l4 4-4 3zM30 9l-4 4 4 3z" fill="#ffd2a3"/><ellipse cx="14.5" cy="21" rx="2.2" ry="3" fill="#2b2321"/><ellipse cx="25.5" cy="21" rx="2.2" ry="3" fill="#2b2321"/><path d="M18.5 26h3l-1.5 2z" fill="#c2495a"/></svg><h1 id="vt">Mi biblioteca</h1></div>
+ <div class="save"><span class="dot" id="dot"></span><span id="saveTxt">Conectando…</span></div>
+</div></header>
+
+<!-- INICIO -->
+<section class="view" id="v-inicio">
+ <div class="room"><div class="wrap">
+  <div class="rtop">
+   <div><b id="pctTxt">0%</b><p id="pctSub"></p></div>
+   <button class="mycats" id="myCats" type="button"><svg class="i"><use href="#paw"/></svg>Mis gatos</button>
+   <div class="yarn" aria-hidden="true"><span class="tr"></span><span class="fl" id="pctBar"></span><svg viewBox="0 0 26 26" id="ball"><circle cx="13" cy="13" r="11" fill="#f28c28"/><path d="M5 8c6 2 12 8 14 15M3 14c6 0 12 4 13 10M9 3c4 4 9 10 15 13M13 2c2 4 6 8 11 9" stroke="#ffcf96" stroke-width="1.6" fill="none"/></svg></div>
+  </div>
+  <div class="needs" id="needs"></div>
+ </div>
+ <div class="stage" id="stage">
+  <div class="win"></div>
+  <div class="frame"><svg viewBox="0 0 24 24"><use href="#paw"/></svg></div>
+  <div class="lazy"></div>
+  <div class="rb" id="rb" aria-label="Librero giratorio: desliza o usa las flechas para girarlo"><div class="drum" id="drum"></div></div>
+  <button class="rot l" id="rotL" type="button" aria-label="Girar librero a la izquierda">‹</button>
+  <button class="rot r" id="rotR" type="button" aria-label="Girar librero a la derecha">›</button>
+  <span class="flbl" id="flbl"></span>
+  <button class="obj plant" id="plant" type="button" aria-label="Planta"><svg viewBox="0 0 100 130">
+   <g id="leaves">
+    <path class="lf" d="M50 86C40 60 22 52 8 54c6 16 20 30 42 32z" fill="#4f9a55"/>
+    <path class="lf" d="M50 86C60 60 78 52 92 54c-6 16-20 30-42 32z" fill="#5aa860"/>
+    <path class="lf" d="M50 84C36 62 30 36 36 18c16 12 20 40 14 66z" fill="#3f8a49"/>
+    <path class="lf" d="M50 84C64 62 70 36 64 18c-16 12-20 40-14 66z" fill="#468f4d"/>
+    <path class="lf" d="M50 82C48 54 50 26 52 4c8 22 6 52-2 78z" fill="#56a35b"/>
+    <path class="lf" d="M50 86C30 74 14 74 2 82c14 10 30 10 48 4z" fill="#3d8546"/>
+    <path class="lf" d="M50 86C70 74 86 74 98 82c-14 10-30 10-48 4z" fill="#4a9450"/>
+   </g>
+   <path d="M28 84h44l-6 42H34z" fill="#c8693c"/><path d="M25 80h50v9H25z" fill="#d97d4c"/>
+  </svg></button>
+  <button class="obj box" id="box" type="button" aria-label="Caja de libros"><svg viewBox="0 0 120 90">
+   <path d="M6 30h108v56H6z" fill="#c99a62"/><path d="M6 30L18 8h84l12 22z" fill="#ddb57f"/><path d="M6 30l-6 14h40l6-14zM114 30l6 14H80l-6-14z" fill="#b98a52"/>
+   <path d="M30 50h60v22H30z" fill="#f5ead8"/><text x="60" y="66" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#5a3a22" id="boxTxt">Caja</text>
+  </svg></button>
+  <button class="obj bowl" id="bowlF" type="button" aria-label="Plato de comida"><svg viewBox="0 0 70 40"><g id="kibble"></g><path d="M2 16h66c-2 14-12 22-33 22S4 30 2 16z" fill="#d9534f"/><path d="M2 16h66" stroke="#b33f3b" stroke-width="3"/><path d="M14 27c4 2 8 3 12 3" stroke="#f08a86" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  <button class="obj bowl" id="bowlW" type="button" aria-label="Plato de agua"><svg viewBox="0 0 70 40"><ellipse id="water" cx="35" cy="17" rx="31" ry="5" fill="#7fcdf2"/><path d="M2 16h66c-2 14-12 22-33 22S4 30 2 16z" fill="#3a7bd5"/><path d="M2 16h66" stroke="#2c62ad" stroke-width="3"/><path d="M14 27c4 2 8 3 12 3" stroke="#7fb0f0" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  <button class="obj litter" id="litter" type="button" aria-label="Arenero"><svg viewBox="0 0 110 60"><path d="M4 14h102l-8 44H12z" fill="#7aa7d6"/><path d="M8 14h94l-2 8H10z" fill="#e6d4b0"/><g id="lclumps"></g><path d="M4 14h102" stroke="#5d8fbf" stroke-width="4"/></svg></button>
+  <div id="vomits"></div>
+  <div id="cats"></div>
+  <button class="angel" id="angel" type="button"></button>
+ </div>
+</div>
+ <div class="wrap">
+  <div class="sec"><div class="sec-h"><h2>Leyendo ahora</h2><button class="link" data-go="lecturas">Ver lecturas</button></div><div id="nowReading"></div></div>
+  <div class="sec"><div class="tiles" id="tiles"></div></div>
+  <div class="sec"><h2>¿Qué leo hoy?</h2>
+   <div class="pick">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     <select class="sel" id="pickGen" aria-label="Género para la sugerencia"></select>
+     <button class="btn" id="pickBtn"><svg class="i"><use href="#paw"/></svg>Sugerirme un libro</button>
+    </div>
+    <div id="pickRes"><span style="color:var(--mut);font-size:14px">El gato elige al azar un libro sin leer de tu librero. Puedes pedirle un género.</span></div>
+   </div>
+  </div>
+  <div class="sec" id="lentSec"><div class="sec-h"><h2>Prestados</h2></div><div id="lent"></div></div>
+  <div class="sec"><div class="sec-h"><h2>Favoritos</h2></div><div id="favs"></div></div>
+ </div>
+</section>
+
+<!-- BIBLIOTECA -->
+<section class="view" id="v-biblioteca"><div class="wrap">
+ <div class="tools">
+  <div class="srow"><input class="search" id="q" type="search" placeholder="Buscar título, autor, editorial…" autocomplete="off" aria-label="Buscar"><select class="sel" id="sort" aria-label="Ordenar"><option value="t">A–Z</option><option value="a">Autor</option><option value="r">Recientes</option><option value="s">Mejor valorados</option></select></div>
+  <div class="step"><span class="sl">1 · ¿Dónde está?</span><div class="chips" id="locChips"></div></div>
+  <div class="step" id="s2" hidden><span class="sl">2 · ¿Lo leíste?</span><div class="chips" id="readChips"></div></div>
+  <div class="step" id="s3" hidden><span class="sl">3 · Género</span><div class="chips" id="genChips"></div></div>
+  <div class="chips"><button class="chip" id="fFav" aria-pressed="false">Favoritos</button><button class="chip" id="fLent" aria-pressed="false">Prestados</button><button class="chip" id="fPend" aria-pressed="false">Por completar</button><button class="chip" id="fClear">Limpiar filtros</button></div>
+ </div>
+ <div class="meta"><span id="count"></span><div class="vt" role="group" aria-label="Vista"><button id="vShelf" aria-pressed="true">Estante</button><button id="vList" aria-pressed="false">Lista</button></div></div>
+ <div id="list"></div>
+ <div class="foot"><button class="btn ghost" id="csv">Descargar CSV (Excel)</button><button class="btn ghost" id="html">Descargar copia (.html)</button></div>
+</div></section>
+
+<!-- LECTURAS -->
+<section class="view" id="v-lecturas"><div class="wrap">
+ <div class="sec"><h2>Leyendo</h2><div id="lReading"></div></div>
+ <div class="sec"><h2>Terminados recientemente</h2><div id="lDone"></div></div>
+ <div class="sec"><h2>Abandonados</h2><div id="lDrop"></div></div>
+ <div class="sec"><h2>Sagas en curso</h2><div id="lSagas"></div></div>
+</div></section>
+
+<!-- ESTADÍSTICAS -->
+<section class="view" id="v-estadisticas"><div class="wrap">
+ <div class="sec"><div class="tiles" id="sTiles"></div></div>
+ <div class="card"><h3>Avance por categoría</h3><div class="hb" id="sCat"></div><p class="note">Barra llena: leídos · barra clara: total de títulos.</p></div>
+ <div class="card"><h3>Libros terminados por mes</h3><div class="months" id="sMonths"></div><p class="note" id="sMonthsNote"></p></div>
+ <div class="card"><h3>Autores con más libros</h3><div class="hb" id="sAut"></div></div>
+ <div class="card"><h3>Géneros con más libros</h3><div class="hb" id="sGen"></div></div>
+</div></section>
+
+<nav class="nav" aria-label="Secciones"><div class="in">
+ <button class="nb" data-go="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V10l2-6 3 4h6l3-4 2 6v11z"/><path d="M9.5 13v1M14.5 13v1M11 17h2"/></svg>Inicio</button>
+ <button class="nb" data-go="biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h3v16H4zM9 4h3v16H9zM14.5 4.5l2.9-.8 4.1 15.5-2.9.8z"/></svg>Biblioteca</button>
+ <button class="fab" id="add" aria-label="Agregar libro"><svg viewBox="0 0 24 24"><path d="M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z"/></svg></button>
+ <button class="nb" data-go="lecturas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1zM12 6v14"/></svg>Lecturas</button>
+ <button class="nb" data-go="estadisticas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Estadísticas</button>
+</div></nav>
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="toastUndo">Deshacer</button></div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dT">
+ <form class="dlg" id="form">
+  <h2 id="dT">Editar libro</h2>
+  <div class="cvedit"><div class="cvw" id="fCv"></div>
+   <div class="acts2"><label class="btn ghost" for="fFile">Subir foto de portada</label><input class="vh" id="fFile" type="file" accept="image/*"><button type="button" class="btn ghost" id="fCvDel">Quitar portada</button><span class="note" style="margin:0">Una foto de tu ejemplar, con la portada de frente.</span></div>
+  </div>
+  <div class="f"><label for="fT">Título</label><input id="fT" required></div>
+  <div class="f"><label for="fA">Autor</label><input id="fA" list="autores"></div>
+  <div class="f"><span class="lab">Estado de lectura</span><div class="seg" id="fS"></div></div>
+  <div class="two">
+   <div class="f"><span class="lab">Tu valoración</span><div class="rate" id="fRate"></div></div>
+   <div class="f"><label for="fD">Terminado el</label><input id="fD" type="date"></div>
+  </div>
+  <div class="two">
+   <div class="f"><label for="fC">Categoría</label><select id="fC"></select></div>
+   <div class="f"><label for="fG">Género</label><input id="fG" list="generos"></div>
+  </div>
+  <div class="two">
+   <div class="f"><span class="lab">Ubicación</span><div class="seg" id="fU"></div></div>
+   <div class="f"><label for="fN">Ejemplares</label><input id="fN" type="number" min="1" step="1" inputmode="numeric"></div>
+  </div>
+  <div class="two">
+   <div class="f"><label for="fE">Editorial / colección</label><input id="fE" list="editoriales"></div>
+   <div class="f"><label for="fP">Prestado a</label><input id="fP" placeholder="Nadie"></div>
+  </div>
+  <div class="f"><label for="fO">Notas</label><textarea id="fO"></textarea></div>
+  <div class="f"><button type="button" class="chip" id="fF" aria-pressed="false">Favorito</button></div>
+  <div class="acts">
+   <button type="button" class="btn ghost" id="del">Eliminar</button>
+   <div><button type="button" class="btn ghost" id="cancel">Cancelar</button><button type="submit" class="btn">Guardar</button></div>
+  </div>
+  <div class="confirm" id="conf"><span>¿Eliminar este libro?</span><button type="button" class="btn warn" id="delYes">Sí, eliminar</button><button type="button" class="btn ghost" id="delNo">No</button></div>
+ </form>
+</div>
+<div class="game" id="game" role="dialog" aria-modal="true" aria-labelledby="gT">
+ <div class="gbox">
+  <h2 id="gT">Limpiar el arenero</h2>
+  <p>Toca cada bolita para sacarla con la pala.</p>
+  <div class="tray"><div class="sand" id="sand"></div></div>
+  <div class="gstat" id="gStat"></div>
+  <div style="margin-top:12px"><button class="btn ghost" id="gClose" type="button">Listo</button></div>
+ </div>
+</div>
+<div class="ov" id="catOv" role="dialog" aria-modal="true" aria-labelledby="cT">
+ <form class="dlg" id="catForm">
+  <h2 id="cT">Mis gatos</h2>
+  <div id="catRows"></div>
+  <p class="note" style="margin:0 0 12px">Los nombres se guardan junto con tu biblioteca.</p>
+  <div class="acts"><span></span><div><button type="button" class="btn ghost" id="catCancel">Cancelar</button><button type="submit" class="btn">Guardar</button></div></div>
+ </form>
+</div>
+<datalist id="autores"></datalist><datalist id="generos"></datalist><datalist id="editoriales"></datalist>
+<script type="application/json" id="data" data-at="1797561213390">[]</script>
+<script type="application/json" id="catsData">[]</script>
+
+<script>
+{
+const SRC=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).replace(/<html([^>]*?)\s+data-theme="[^"]*"/,'<html$1');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CATS=[["Ficción","--fic"],["No ficción","--nof"],["Texto académico","--aca"],["Infantil","--inf"],["Religioso","--rel"],["","--sin"]];
+const LOCS=["Librero","Caja"],STS=["No leído","Leyendo","Leído","Abandonado"];
+const col=c=>`var(${(CATS.find(x=>x[0]===c)||CATS[5])[1]})`,catName=c=>c||"Sin categoría";
+const HEX={"--fic":"#7b5ea7","--nof":"#3a7bd5","--aca":"#d9822b","--inf":"#c99a06","--rel":"#2a9d8f","--sin":"#8a948f"};
+const norm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const okCv=v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:"";
+const toBook=(r,i)=>({id:i+1,t:String(r[0]),a:r[1]||"",c:r[2]||"",g:r[3]||"",u:r[4]||"Librero",n:+r[5]||1,e:r[6]||"",o:r[7]||"",
+ s:typeof r[8]==="string"&&STS.includes(r[8])?r[8]:(r[8]===true?"Leído":"No leído"),rt:+r[9]||0,d:r[10]||"",fav:r[11]===true,p:r[12]||"",cv:okCv(r[13])});
+let books=JSON.parse($("data").textContent).map(toBook);
+let st={q:"",loc:null,read:null,gen:"",sort:"t",fav:false,lent:false,pend:false},editing=null,prev=null,art=null,dl=null,timer=null,dirty=false,form={};
+let mode="shelf";try{mode=localStorage.getItem("bib-vista")||"shelf"}catch{}
+const pending=b=>!b.c||/por confirmar|ilegible|sin t[ií]tulo/i.test([b.t,b.a,b.g,b.o].join(" "));
+const sum=a=>a.reduce((s,b)=>s+b.n,0);
+const P=(c="")=>`<svg class="${c}" viewBox="0 0 24 24"><use href="#paw"/></svg>`;
+const SLEEP=`<svg viewBox="0 0 90 64"><use href="#sleep"/></svg>`;
+const stCls=s=>["s0","s1","s2","s3"][STS.indexOf(s)];
+const stLbl=s=>s==="Leído"?P()+"Leído":s==="Leyendo"?"Leyendo":s==="Abandonado"?"Abandonado":"Sin leer";
+const paws=n=>n?`<span class="paws" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>P(i<=n?"":"off")).join("")}</span>`:"";
+const saga=b=>{const m=(b.o.match(/Saga ([^;(]+)|Las crónicas de Narnia|Crónicas Lunares/i)||[])[0];return m?m.replace(/^Saga /i,"").trim():""};
+const empty=m=>`<div class="empty">${SLEEP}<span>${m}</span></div>`;
+
+/* ---------- covers ---------- */
+function cover(b){
+ if(b.cv)return `<span class="cv"><img src="${b.cv}" alt="" loading="lazy" decoding="async"></span>`;
+ return `<span class="cv gen" style="--c:${col(b.c)}"><b>${esc(b.t)}</b><small>${esc(/confirmar|indicado/i.test(b.a)?"":b.a)}</small>${P()}</span>`;
+}
+const cw=b=>`<span class="cvw">${cover(b)}</span>`;
+const spineC=new Map();
+function spineColor(b){
+ if(!b.cv)return HEX[(CATS.find(x=>x[0]===b.c)||CATS[5])[1]];
+ if(spineC.has(b.cv))return spineC.get(b.cv);
+ spineC.set(b.cv,HEX[(CATS.find(x=>x[0]===b.c)||CATS[5])[1]]);
+ const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=6;const x=c.getContext("2d");x.drawImage(im,0,0,6,6);const d=x.getImageData(0,0,6,6).data;
+  let best=null,bs=-1,r=0,g=0,bl=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2];const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),s=(mx-mn)*(1-Math.abs(mx+mn-255)/255);if(s>bs){bs=s;best=[d[i],d[i+1],d[i+2]]}}
+  const n=d.length/4,av=[r/n,g/n,bl/n],m=bs>60?best.map((v,i)=>v*.6+av[i]*.4):av;
+  spineC.set(b.cv,`rgb(${m.map(v=>Math.round(v*.85)).join(",")})`);clearTimeout(spineT);spineT=setTimeout(renderCase,60)}catch{}};im.src=b.cv;
+ return spineC.get(b.cv);
+}
+let spineT=null;
+
+/* ---------- render pieces ---------- */
+function item(b){
+ return `<div class="item" role="button" tabindex="0" data-id="${b.id}" style="--c:${col(b.c)}">${cw(b)}
+  <span class="it">${esc(b.t)}</span>
+  <button type="button" class="st ${stCls(b.s)}" data-tog="${b.id}" aria-label="Estado: ${b.s}. Tocar para cambiar">${stLbl(b.s)}</button>
+  <span class="ia">${esc(b.a||"Autor desconocido")}${b.n>1?` · ×${b.n}`:""} ${paws(b.rt)}</span>
+  <span class="ix">${b.fav?`<span class="tag" style="--c:var(--acc)">Favorito</span>`:""}<span class="tag">${esc(b.g||catName(b.c))}</span><span class="tag o">${esc(b.u)}</span>${b.p?`<span class="tag o">Prestado a ${esc(b.p)}</span>`:""}${pending(b)?`<span class="tag w">Por completar</span>`:""}</span>
+ </div>`;
+}
+const BADGE={"No leído":["b0","○"],"Leyendo":["b1","▸"],"Leído":["b2",P()],"Abandonado":["b3","✕"]};
+function slot(b){const [c,ic]=BADGE[b.s];
+ return `<div class="slot${b.s==="Leído"?"":" un"}" role="button" tabindex="0" data-id="${b.id}" aria-label="${esc(b.t)}, ${b.s}"><button type="button" class="badge ${c}" data-tog="${b.id}" aria-label="Estado: ${b.s}. Tocar para cambiar">${ic}</button>${cw(b)}</div>`}
+const strip=arr=>`<div class="strip">${arr.map(b=>`<button type="button" data-id="${b.id}" class="sitem">${cw(b)}<span class="cap">${esc(b.t)}</span></button>`).join("")}</div>`;
+const listOr=(arr,msg)=>arr.length?`<div class="list">${arr.map(item).join("")}</div>`:empty(msg);
+
+function renderHome(){
+ const tot=books.length,rd=books.filter(b=>b.s==="Leído").length,pct=tot?Math.round(rd*100/tot):0;
+ $("pctTxt").textContent=pct+"% leído";$("pctSub").textContent=`${rd} de ${tot} títulos · ${sum(books)} ejemplares en casa`;$("pctBar").style.width=pct+"%";$("ball").style.left=pct+"%";
+ renderCase();renderRoom();
+ const reading=books.filter(b=>b.s==="Leyendo"),unL=books.filter(b=>b.u==="Librero"&&b.s==="No leído").length,lent=books.filter(b=>b.p);
+ $("tiles").innerHTML=[["Leyendo",reading.length,"lecturas"],["Sin leer en el librero",unL,"unread"],["Prestados",lent.length,"lent"],["Por completar",books.filter(pending).length,"pend"]]
+  .map(([l,n,k])=>`<button class="tile" data-tile="${k}"><b>${n}</b><span>${l}</span>${P()}</button>`).join("");
+ $("nowReading").innerHTML=reading.length?strip(reading):empty(`El gato está esperando que empieces uno. Toca el estado de un libro y elige "Leyendo", o usa "¿Qué leo hoy?".`);
+ $("lentSec").hidden=!lent.length;$("lent").innerHTML=lent.length?listOr(lent,""):"";
+ const fav=books.filter(b=>b.fav);
+ $("favs").innerHTML=fav.length?strip(fav):empty("Marca tus libros favoritos en el editor de cada libro.");
+ const gs=[...new Set(books.filter(b=>b.u==="Librero"&&b.s==="No leído").map(b=>b.g).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
+ const cur=$("pickGen").value;$("pickGen").innerHTML=`<option value="">Cualquier género</option>`+gs.map(g=>`<option ${g===cur?"selected":""}>${esc(g)}</option>`).join("");
+}
+const fLoc=b=>!st.loc||st.loc==="*"||b.u===st.loc;
+const RD={"*":()=>true,"si":b=>b.s==="Leído","ley":b=>b.s==="Leyendo","no":b=>b.s==="No leído"||b.s==="Abandonado"};
+const fRead=b=>!st.read||RD[st.read](b);
+const chip=(attr,v,label,on,n)=>`<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}<small>${n}</small></button>`;
+function renderLib(){
+ $("locChips").innerHTML=[["*","Todos"],...LOCS.map(l=>[l,l])].map(([v,l])=>chip("loc",v,l,st.loc===v,books.filter(b=>v==="*"||b.u===v).length)).join("");
+ $("s2").hidden=!st.loc;const L=books.filter(fLoc);
+ $("readChips").innerHTML=[["*","Todos"],["si","Leídos"],["ley","Leyendo"],["no","Sin leer"]].map(([v,l])=>chip("read",v,l,st.read===v,L.filter(RD[v]).length)).join("");
+ $("s3").hidden=!(st.loc&&st.read);
+ const LR=L.filter(fRead),cnt={};for(const b of LR)if(b.g)cnt[b.g]=(cnt[b.g]||0)+1;if(st.gen&&!cnt[st.gen])st.gen="";
+ $("genChips").innerHTML=chip("gen","","Todos",!st.gen,LR.length)+Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x]||x.localeCompare(y,"es")).map(g=>chip("gen",g,g,st.gen===g,cnt[g])).join("");
+ for(const [id,k] of [["fFav","fav"],["fLent","lent"],["fPend","pend"]])$(id).setAttribute("aria-pressed",st[k]);
+ $("vShelf").setAttribute("aria-pressed",mode==="shelf");$("vList").setAttribute("aria-pressed",mode==="list");
+ const q=norm(st.q);
+ let r=books.filter(b=>fLoc(b)&&fRead(b)&&(!st.gen||b.g===st.gen)&&(!st.fav||b.fav)&&(!st.lent||b.p)&&(!st.pend||pending(b))&&(!q||norm([b.t,b.a,b.e,b.o,b.g,b.p].join(" ")).includes(q)));
+ const S={t:(x,y)=>x.t.localeCompare(y.t,"es"),a:(x,y)=>x.a.localeCompare(y.a,"es")||x.t.localeCompare(y.t,"es"),r:(x,y)=>y.id-x.id,s:(x,y)=>y.rt-x.rt||x.t.localeCompare(y.t,"es")};
+ r.sort(S[st.sort]);$("count").textContent=`${r.length} títulos · ${sum(r)} ejemplares`;
+ $("list").innerHTML=!r.length?empty("No hay libros con esos filtros."):mode==="shelf"?`<div class="shelf">${r.map(slot).join("")}</div>`:listOr(r,"");
+ const dlist=(id,k)=>$(id).innerHTML=[...new Set(books.map(b=>b[k]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join("");
+ dlist("autores","a");dlist("generos","g");dlist("editoriales","e");
+}
+function renderReads(){
+ const rd=books.filter(b=>b.s==="Leyendo");
+ $("lReading").innerHTML=rd.length?strip(rd):empty("Nada en curso por ahora.");
+ const done=books.filter(b=>b.s==="Leído").sort((x,y)=>(y.d||"").localeCompare(x.d||"")||y.id-x.id).slice(0,12);
+ $("lDone").innerHTML=done.length?strip(done):empty("Aún no hay libros terminados.");
+ $("lDrop").innerHTML=listOr(books.filter(b=>b.s==="Abandonado"),"Ningún libro abandonado.");
+ const g={};for(const b of books){const s=saga(b);if(s)(g[s]=g[s]||[]).push(b)}
+ const rows=Object.entries(g).map(([s,bs])=>{const r=bs.filter(b=>b.s==="Leído").length;return {s,r,t:bs.length,next:bs.find(b=>b.s!=="Leído")}}).filter(x=>x.r<x.t).sort((a,b)=>b.r/b.t-a.r/a.t);
+ $("lSagas").innerHTML=rows.length?`<div class="card"><div class="hb">${rows.map(x=>`<span>${esc(x.s)}</span><span class="tr"><i class="al" style="width:100%;background:var(--acc)"></i><i style="width:${x.r*100/x.t}%;background:var(--acc)"></i></span><b>${x.r}/${x.t}</b>`).join("")}</div><p class="note">Sigue: ${rows.filter(x=>x.next).map(x=>`<b>${esc(x.next.t)}</b>`).join(" · ")}</p></div>`:empty("No tienes sagas a medias.");
+}
+function bars(el,rows,max){$(el).innerHTML=rows.map(([l,rd,al,c])=>`<span>${esc(l)}</span><span class="tr"><i class="al" style="width:${al*100/max}%;background:${c}"></i><i style="width:${rd*100/max}%;background:${c}"></i></span><b>${rd!==null&&rd!==al?`${rd}/${al}`:al}</b>`).join("")}
+function renderStats(){
+ const rd=books.filter(b=>b.s==="Leído"),rr=rd.filter(b=>b.rt);
+ $("sTiles").innerHTML=[["Títulos",books.length],["Leídos",rd.length],["Autores",new Set(books.map(b=>b.a).filter(a=>a&&!/confirmar|anónimo|no indicado/i.test(a))).size],["Valoración media",rr.length?(rr.reduce((s,b)=>s+b.rt,0)/rr.length).toFixed(1):"–"]]
+  .map(([l,n])=>`<div class="tile" style="cursor:default"><b>${n}</b><span>${l}</span>${P()}</div>`).join("");
+ const cats=CATS.map(([c,v])=>{const all=books.filter(b=>b.c===c);return [catName(c),all.filter(b=>b.s==="Leído").length,all.length,`var(${v})`]}).filter(x=>x[2]);
+ bars("sCat",cats,Math.max(...cats.map(x=>x[2])));
+ const a={};for(const b of books)if(b.a&&!/confirmar|anónimo|no indicado/i.test(b.a))a[b.a]=(a[b.a]||0)+1;
+ const ta=Object.entries(a).sort((x,y)=>y[1]-x[1]).slice(0,6);bars("sAut",ta.map(([n,k])=>[n,books.filter(b=>b.a===n&&b.s==="Leído").length,k,"var(--acc)"]),ta[0]?ta[0][1]:1);
+ const g={};for(const b of books)if(b.g&&!/confirmar/i.test(b.g))g[b.g]=(g[b.g]||0)+1;
+ const tg=Object.entries(g).sort((x,y)=>y[1]-x[1]).slice(0,6);bars("sGen",tg.map(([n,k])=>[n,books.filter(b=>b.g===n&&b.s==="Leído").length,k,"var(--fic)"]),tg[0]?tg[0][1]:1);
+ const now=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push([`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`,d.toLocaleDateString("es",{month:"short"}).replace(".","")])}
+ const mc=ms.map(([k])=>rd.filter(b=>b.d.startsWith(k)).length),mx=Math.max(1,...mc);
+ $("sMonths").innerHTML=ms.map(([,l],i)=>`<div><span>${mc[i]||""}</span><i style="height:${mc[i]*85/mx}%"></i>${l}</div>`).join("");
+ $("sMonthsNote").textContent=rd.filter(b=>b.d).length?"Según la fecha de terminado de cada libro.":"Se llenará con la fecha que se guarda al marcar un libro como Leído.";
+}
+function render(){renderHome();renderLib();renderReads();renderStats()}
+
+/* ---------- views ---------- */
+const VIEWS={inicio:"Mi biblioteca",biblioteca:"Biblioteca",lecturas:"Lecturas",estadisticas:"Estadísticas"};
+function show(v){if(!VIEWS[v])v="inicio";for(const k in VIEWS)$("v-"+k).classList.toggle("on",k===v);
+ for(const b of document.querySelectorAll(".nb")){if(b.dataset.go===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
+ $("vt").textContent=VIEWS[v];if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);window.scrollTo(0,0);if(v==="inicio")renderHome()}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+/* ---------- editing ---------- */
+function snapshot(){prev=JSON.stringify(books)}
+let tt=null;function toast(msg){$("toastTxt").textContent=msg;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),5000)}
+function commit(msg){render();queue();toast(msg)}
+$("toastUndo").onclick=()=>{if(!prev)return;books=JSON.parse(prev);prev=null;$("toast").classList.remove("on");render();queue()};
+function setStatus(b,s){b.s=s;if(s==="Leído"&&!b.d)b.d=today();if(s!=="Leído")b.d=""}
+function cycle(b){snapshot();const nx={"No leído":"Leyendo","Leyendo":"Leído","Leído":"No leído","Abandonado":"No leído"}[b.s];setStatus(b,nx);commit(nx==="Leído"?`Miau, terminaste ${b.t}`:`${b.t}: ${nx}`)}
+function segs(el,opts,val,attr){$(el).innerHTML=opts.map(o=>`<button type="button" class="chip" data-${attr}="${esc(o)}" aria-pressed="${o===val}">${esc(o)}</button>`).join("")}
+function rate(n){form.rt=n;$("fRate").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" class="${i<=n?"on":""}" data-rt="${i}" aria-label="${i} de 5">${P()}</button>`).join("")}
+function cvPrev(){$("fCv").innerHTML=cover({t:$("fT").value||"Nuevo libro",a:$("fA").value,c:$("fC").value,cv:form.cv});$("fCvDel").hidden=!form.cv}
+function open(b){
+ editing=b;$("dT").textContent=b?"Editar libro":"Agregar libro";
+ $("fC").innerHTML=CATS.map(([c])=>`<option value="${esc(c)}">${catName(c)}</option>`).join("");
+ const v=b||{t:"",a:"",c:"Ficción",g:"",u:LOCS.includes(st.loc)?st.loc:"Librero",n:1,e:"",o:"",s:"No leído",rt:0,d:"",fav:false,p:"",cv:""};
+ $("fT").value=v.t;$("fA").value=v.a;$("fC").value=v.c;$("fG").value=v.g;$("fN").value=v.n;$("fE").value=v.e;$("fO").value=v.o;$("fD").value=v.d;$("fP").value=v.p;$("fFile").value="";
+ form={s:v.s,u:v.u,fav:v.fav,cv:v.cv};segs("fS",STS,v.s,"s");segs("fU",LOCS,v.u,"u");rate(v.rt);$("fF").setAttribute("aria-pressed",v.fav);cvPrev();
+ $("del").style.visibility=b?"visible":"hidden";$("conf").classList.remove("on");$("ov").classList.add("open");if(!b)$("fT").focus();
+}
+const close=()=>{$("ov").classList.remove("open");editing=null};
+for(const id of["fT","fA","fC"])$(id).addEventListener("input",()=>{if(!form.cv)cvPrev()});
+$("fFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const W=220,H=330,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),s=Math.max(W/im.width,H/im.height);
+  x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);form.cv=c.toDataURL("image/jpeg",.78);URL.revokeObjectURL(u);cvPrev()};
+ im.onerror=()=>{toast("No se pudo leer esa imagen");URL.revokeObjectURL(u)};im.src=u});
+$("fCvDel").onclick=()=>{form.cv="";$("fFile").value="";cvPrev()};
+$("fS").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;form.s=b.dataset.s;segs("fS",STS,form.s,"s");if(form.s==="Leído"&&!$("fD").value)$("fD").value=today()});
+$("fU").addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(!b)return;form.u=b.dataset.u;segs("fU",LOCS,form.u,"u")});
+$("fRate").addEventListener("click",e=>{const b=e.target.closest("[data-rt]");if(b)rate(+b.dataset.rt===form.rt?0:+b.dataset.rt)});
+$("fF").onclick=()=>{form.fav=!form.fav;$("fF").setAttribute("aria-pressed",form.fav)};
+$("form").addEventListener("submit",e=>{e.preventDefault();snapshot();
+ const v={t:$("fT").value.trim(),a:$("fA").value.trim(),c:$("fC").value,g:$("fG").value.trim(),u:form.u,n:Math.max(1,parseInt($("fN").value)||1),e:$("fE").value.trim(),o:$("fO").value.trim(),
+  s:form.s,rt:form.rt||0,d:form.s==="Leído"?($("fD").value||today()):"",fav:!!form.fav,p:$("fP").value.trim(),cv:okCv(form.cv)};
+ const was=!!editing;if(editing)Object.assign(editing,v);else books.push({id:Math.max(0,...books.map(b=>b.id))+1,...v});close();commit(was?`Guardado: ${v.t}`:`Agregado: ${v.t}`)});
+$("cancel").onclick=close;$("ov").addEventListener("click",e=>{if(e.target===$("ov"))close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ov").classList.contains("open"))close()});
+$("del").onclick=()=>$("conf").classList.add("on");$("delNo").onclick=()=>$("conf").classList.remove("on");
+$("delYes").onclick=()=>{snapshot();const t=editing.t;books=books.filter(b=>b!==editing);close();commit(`Eliminado: ${t}`)};
+$("add").onclick=()=>open(null);
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-tog]");if(t){e.stopPropagation();cycle(books.find(b=>b.id===+t.dataset.tog));return}
+ const it=e.target.closest(".item,.sp,.slot,.sitem");if(it&&it.dataset.id&&!$("ov").contains(it)){open(books.find(b=>b.id===+it.dataset.id));return}
+ const tl=e.target.closest("[data-tile]");if(tl){const k=tl.dataset.tile;Object.assign(st,{loc:null,read:null,gen:"",fav:false,lent:false,pend:false});
+  if(k==="lecturas")return show("lecturas");if(k==="unread")Object.assign(st,{loc:"Librero",read:"no"});if(k==="lent")st.lent=true;if(k==="pend")st.pend=true;renderLib();show("biblioteca")}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&(e.target.classList.contains("item")||e.target.classList.contains("slot"))){e.preventDefault();open(books.find(b=>b.id===+e.target.dataset.id))}});
+$("q").addEventListener("input",e=>{st.q=e.target.value;renderLib()});
+$("sort").onchange=e=>{st.sort=e.target.value;renderLib()};
+const setMode=m=>{mode=m;try{localStorage.setItem("bib-vista",m)}catch{}renderLib()};
+$("vShelf").onclick=()=>setMode("shelf");$("vList").onclick=()=>setMode("list");
+$("locChips").addEventListener("click",e=>{const b=e.target.closest("[data-loc]");if(b){st.loc=b.dataset.loc;st.read=null;st.gen="";renderLib()}});
+$("readChips").addEventListener("click",e=>{const b=e.target.closest("[data-read]");if(b){st.read=b.dataset.read;st.gen="";renderLib()}});
+$("genChips").addEventListener("click",e=>{const b=e.target.closest("[data-gen]");if(b){st.gen=b.dataset.gen;renderLib()}});
+$("fFav").onclick=()=>{st.fav=!st.fav;renderLib()};$("fLent").onclick=()=>{st.lent=!st.lent;renderLib()};$("fPend").onclick=()=>{st.pend=!st.pend;renderLib()};
+$("fClear").onclick=()=>{Object.assign(st,{q:"",loc:null,read:null,gen:"",fav:false,lent:false,pend:false});$("q").value="";renderLib()};
+$("pickBtn").onclick=()=>{
+ const g=$("pickGen").value,pool=books.filter(b=>b.u==="Librero"&&b.s==="No leído"&&(!g||b.g===g)&&!/^por confirmar/i.test(b.t));
+ if(!pool.length){$("pickRes").innerHTML=empty("No quedan libros sin leer con ese filtro.");return}
+ const b=pool[Math.floor(Math.random()*pool.length)];
+ $("pickRes").innerHTML=`<div class="list">${item(b)}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-start="${b.id}">Empezar a leerlo</button><button class="btn ghost" id="pickAgain">Otro</button></div>`;
+ $("pickAgain").onclick=$("pickBtn").onclick;
+};
+$("pickRes").addEventListener("click",e=>{const s=e.target.closest("[data-start]");if(s){const b=books.find(x=>x.id===+s.dataset.start);snapshot();setStatus(b,"Leyendo");commit(`Empezaste: ${b.t}`);$("pickRes").innerHTML=""}});
+
+
+
+/* ---------- sala: librero giratorio y gatos ---------- */
+const KP=[
+ {base:"#f7a64e",stripe:"#d9772b",belly:"#fde3bf",eye:"#d9e27a",fat:1.45,sc:1.06,wh:"#fff3e6",desc:"Garfield: naranja clarito y gordito, el mayor"},
+ {base:"#5b4838",stripe:"#1d1713",belly:"#fbfaf7",sock:"#fbfaf7",low:"#fbfaf7",eye:"#c9d65c",fat:1,sc:.97,wh:"#eee",desc:"Gus: pardo negro, blanco de la mitad para abajo"},
+ {base:"#6e4128",stripe:"#22130b",belly:"#b88a69",eye:"#e3a63c",fat:.94,sc:.9,wh:"#eee",desc:"Agatha: parda chocolate con negro"},
+ {base:"#fbf8f3",patch:"#ec9340",belly:"#fff",eye:"#e0a43a",fat:1.16,sc:1.2,wh:"#9a8f88",desc:"Ibis: blanco con naranja, el más grande"},
+ {base:"#fdfbf7",belly:"#fff",eye:"#8fc4e8",fat:1,sc:1,wh:"#b9b0a8",desc:"Albus: blanco, nuestro angelito",angel:true}];
+const DEFN=["Garfield","Gus","Agatha","Ibis","Albus"];
+let catNames=DEFN.slice();try{const v=JSON.parse($("catsData").textContent);if(Array.isArray(v))v.forEach((n,i)=>{if(typeof n==="string"&&n.trim()&&i<5)catNames[i]=n.trim().slice(0,30)})}catch{}
+let kcN=0;
+function catSVG(p,angel){
+ const cid='kc'+(++kcN),W=p.fat,x=v=>(50+v*W).toFixed(1),tab=!!p.stripe,tc=p.patch||p.base;
+ const BD=`M50 46C${x(-22)} 48 ${x(-30)} 92 ${x(-27)} 116H${x(27)}C${x(30)} 92 ${x(22)} 48 50 46z`;
+ const TL=`M${x(22)} 112C${x(46)} 114 ${x(50)} 90 ${x(37)} 79`;
+ const shadow=`<ellipse cx="50" cy="117" rx="${34*W}" ry="6" fill="url(#kGr)"/>`;
+ const tail=`<g class="tl"><path d="${TL}" fill="none" stroke="${tc}" stroke-width="10" stroke-linecap="round"/>${tab?`<path d="${TL}" fill="none" stroke="${p.stripe}" stroke-width="10" stroke-dasharray="4 7"/>`:""}<path d="${TL}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="4" stroke-linecap="round" transform="translate(1.5 2)"/></g>`;
+ const wings=angel?`<path d="M34 72C6 58 2 26 20 30c-6 14 2 28 18 36z" fill="#fff" stroke="#e8dccb"/><path d="M66 72c28-14 32-46 14-42 6 14-2 28-18 36z" fill="#fff" stroke="#e8dccb"/><path d="M30 64C14 56 12 44 18 40M70 64c16-8 18-20 12-24" stroke="#e8dccb" fill="none"/>`:"";
+ const lowD=p.low?`M${x(-28.8)} 90Q50 70 ${x(28.8)} 90C${x(29.6)} 98 ${x(28)} 108 ${x(27)} 116H${x(-27)}C${x(-28)} 108 ${x(-29.6)} 98 ${x(-28.8)} 90z`:"";
+ const haunch=[-1,1].map(s=>`<ellipse cx="${x(s*20)}" cy="106" rx="${11*W}" ry="11" fill="${p.low||p.base}"/><ellipse cx="${x(s*20)}" cy="106" rx="${11*W}" ry="11" fill="url(#kSh)"/><ellipse cx="${x(s*24)}" cy="116" rx="${8*W}" ry="3.4" fill="${p.low||p.sock||p.base}"/>`).join("");
+ const body=`<clipPath id="${cid}"><path d="${BD}"/></clipPath><path d="${BD}" fill="${p.base}"/><g clip-path="url(#${cid})">`
+  +(p.patch?`<ellipse cx="${x(14)}" cy="74" rx="${12*W}" ry="17" fill="${p.patch}"/><ellipse cx="${x(-17)}" cy="100" rx="${7*W}" ry="10" fill="${p.patch}"/>`:"")
+  +(tab?`<path d="M${x(-22)} 64q7 3 12 0M${x(-25)} 75q8 3 13 0M${x(-26)} 86q8 3 12 0M${x(22)} 64q-7 3-12 0M${x(25)} 75q-8 3-13 0M${x(26)} 86q-8 3-12 0M45 52q5 3 10 0" stroke="${p.stripe}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`:"")
+  +(p.low?`<path d="${lowD}" fill="${p.low}"/>`:`<ellipse cx="50" cy="92" rx="${12*W}" ry="21" fill="${p.belly}"/>`)
+  +`</g><path d="${BD}" fill="url(#kSh)"/>`+haunch
+  +[38,53].map(l=>{const c=p.sock&&p.low?p.sock:p.base;return `<rect x="${l}" y="86" width="9.5" height="30" rx="4.7" fill="${c}"/>${p.sock&&!p.low?`<rect x="${l}" y="103" width="9.5" height="13" rx="4.5" fill="${p.sock}"/>`:""}<rect x="${l}" y="86" width="9.5" height="30" rx="4.7" fill="url(#kLeg)"/><ellipse cx="${l+4.75}" cy="115.5" rx="6.2" ry="3.8" fill="${p.sock||p.base}"/><path d="M${l+3} 115v2M${l+6.5} 115v2" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>`}).join("");
+ const hp=p.low?p.base:p.base;
+ const head=`<g class="hd"><path d="M29 30L32 5l17 15zM71 30L68 5 51 20z" fill="${p.patch||hp}"/><path d="M29 30L32 5l17 15zM71 30L68 5 51 20z" fill="url(#kSh)"/><path d="M33 24l2-12 9 8zM67 24l-2-12-9 8z" fill="url(#kEar)"/>
+  <ellipse cx="50" cy="34" rx="23.5" ry="20" fill="${hp}"/>${p.patch?`<path d="M27 32c1-13 12-18 23-18v18c-8-4-16-4-23 0z" fill="${p.patch}"/>`:""}
+  ${tab?`<path d="M43 17l2 7 5-5 5 5 2-7M27 34l6 1M27 39l6-1M73 34l-6 1M73 39l-6-1" stroke="${p.stripe}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:""}
+  <ellipse cx="50" cy="34" rx="23.5" ry="20" fill="url(#kShH)"/>
+  <ellipse cx="45" cy="43.5" rx="6.5" ry="5.5" fill="${p.belly}"/><ellipse cx="55" cy="43.5" rx="6.5" ry="5.5" fill="${p.belly}"/>${p.low?`<path d="M44 48q6 4 12 0l-2 5q-4 2-8 0z" fill="${p.low}"/>`:""}
+  <ellipse cx="50" cy="47" rx="8" ry="3" fill="rgba(0,0,0,.1)"/>
+  ${[41,59].map(e=>`<g class="eye"><ellipse cx="${e}" cy="33" rx="4.6" ry="5.2" fill="#1a1412"/><ellipse cx="${e}" cy="33" rx="4" ry="4.6" fill="${p.eye}"/><ellipse cx="${e}" cy="33" rx="4" ry="4.6" fill="url(#kEye)"/><ellipse cx="${e}" cy="33.4" rx="1.3" ry="3.9" fill="#111"/><circle cx="${e+1.5}" cy="31" r="1.3" fill="#fff"/><circle cx="${e-1.4}" cy="35" r=".6" fill="#fff" opacity=".7"/></g>`).join("")}
+  <path d="M47 40.2h6l-3 3.2z" fill="#e7878f"/><path d="M48.3 40.6h2" stroke="#fff" stroke-width=".8" opacity=".6"/><path d="M50 43.4v1.4M50 44.8q-3 3-6 1M50 44.8q3 3 6 1" stroke="#5a3b33" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+  <path d="M40 45l-16-2.5M40 47.5l-15 3.5M60 45l16-2.5M60 47.5l15 3.5" stroke="${p.wh}" stroke-width=".9" stroke-linecap="round"/></g>`;
+ const halo=angel?`<ellipse class="halo" cx="50" cy="-4" rx="17" ry="4.5" fill="none" stroke="#f6d36b" stroke-width="3.5"/>`:"";
+ return `<svg viewBox="-12 -14 124 136" aria-hidden="true">${shadow}${wings}${tail}<g class="bd">${body}${head}</g>${halo}</svg>`;
+}
+const SPOT={plant:[17,96],bowlF:[58,30],bowlW:[73,30],litter:[88,60]};
+let G={food:60,water:60,clumps:2,leaves:7,vom:[],t:Date.now()};
+try{const s=JSON.parse(localStorage.getItem("bib-gatos-v1")||"null");if(s&&typeof s==="object")G=Object.assign(G,s)}catch{}
+{const m=Math.max(0,(Date.now()-(G.t||Date.now()))/60000);G.food=Math.max(0,G.food-m/6);G.water=Math.max(0,G.water-m/5);G.clumps=Math.min(6,G.clumps+Math.floor(m/45));G.leaves=Math.min(7,G.leaves+Math.floor(m/40));if(!Array.isArray(G.vom))G.vom=[];G.vom=G.vom.slice(0,6);G.t=Date.now()}
+const saveG=()=>{G.t=Date.now();try{localStorage.setItem("bib-gatos-v1",JSON.stringify(G))}catch{}};
+const KS=[0,1,2,3].map(i=>({i,x:20+i*20,y:12+(i%2)*34,full:50+Math.random()*40,wet:50+Math.random()*40,poop:Math.random()*60,busy:0,el:null}));
+
+/* librero */
+let rot=0,faceW=180;
+function renderCase(){
+ const st=$("stage");if(!st)return;faceW=$("rb").clientWidth||180;
+ const lib=books.filter(b=>b.u==="Librero").sort((a,b)=>a.a.localeCompare(b.a,"es")||a.t.localeCompare(b.t,"es"));
+ const cps=lib.flatMap(b=>Array.from({length:b.n},()=>b)),per=Math.ceil(cps.length/4)||1;
+ const faces=[0,1,2,3].map(f=>cps.slice(f*per,(f+1)*per));
+ const ini=s=>(norm(s).replace(/^(el|la|los|las|j r r|j k|c s)\s+/,"").trim()[0]||"?").toUpperCase();
+ const sw=Math.max(9,Math.min(22,Math.floor((faceW-28)/Math.ceil(per/3))-1));
+ $("drum").innerHTML=faces.map((bs,f)=>{const rows=[0,1,2].map(r=>bs.slice(Math.ceil(bs.length/3)*r,Math.ceil(bs.length/3)*(r+1)));
+  const lbl=bs.length?`Autores ${ini(bs[0].a)}–${ini(bs[bs.length-1].a)}`:"Vacía";
+  return `<div class="face" data-l="${esc(lbl)}" style="transform:rotateY(${f*90}deg) translateZ(${faceW/2}px)"><span class="lbl">${esc(lbl)}</span>${rows.map(r=>`<div class="shf">${r.map(b=>`<div class="sp${b.s==="Leído"?"":" un"}" data-id="${b.id}" title="${esc(b.t)}" style="width:${sw+((b.id*13)%4)-1}px;height:${74+((b.id*37)%24)}%;background-color:${spineColor(b)}"><span>${esc(b.t)}</span></div>`).join("")}</div>`).join("")}</div>`}).join("")+`<div class="tp"></div>`;
+ setRot(rot,true);
+ const cj=sum(books.filter(b=>b.u==="Caja"));$("boxTxt").textContent=`Caja · ${cj}`;
+}
+function setRot(a,quiet){rot=a;$("drum").style.transform=`translateZ(${-faceW/2}px) rotateY(${rot}deg)`;
+ const f=((Math.round(-rot/90))%4+4)%4,el=$("drum").children[f];$("flbl").textContent=`Cara ${f+1} de 4 · ${el?el.dataset.l:""}`}
+$("rotL").onclick=()=>setRot(rot+90);$("rotR").onclick=()=>setRot(rot-90);
+{let sx=null,base=0,moved=false;const rb=$("rb");
+ rb.addEventListener("pointerdown",e=>{sx=e.clientX;base=rot;moved=false});
+ window.addEventListener("pointermove",e=>{if(sx===null)return;const dx=e.clientX-sx;if(Math.abs(dx)>6){moved=true;rb.classList.add("drag");$("drum").style.transition="none";setRot(base+dx*.6)}});
+ window.addEventListener("pointerup",()=>{if(sx===null)return;sx=null;rb.classList.remove("drag");$("drum").style.transition="";if(moved)setRot(Math.round(rot/90)*90)});
+ rb.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ rb.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")setRot(rot+90);if(e.key==="ArrowRight")setRot(rot-90)});rb.tabIndex=0}
+
+/* dibujo de necesidades y objetos */
+const NEED=[["Comida","food","#f28c28"],["Agua","water","#4fb3e8"],["Arena limpia","sand","#c9a86a"]];
+function renderRoom(){
+ const v={food:G.food,water:G.water,sand:100-G.clumps*17};
+ $("needs").innerHTML=NEED.map(([l,k,c])=>{const p=Math.max(0,Math.min(100,Math.round(v[k])));return `<div class="need${p<25?" low":""}">${l} · ${p<25?(k==="sand"?"¡límpiala!":"¡llénalo!"):p+"%"}<div class="nb2"><i style="width:${p}%;background:${c}"></i></div></div>`}).join("");
+ const k=Math.round(G.food/100*14);$("kibble").innerHTML=Array.from({length:k},(_,i)=>`<ellipse cx="${10+((i*23)%50)}" cy="${15-Math.floor(i/5)*3.2}" rx="4" ry="3" fill="${i%3?"#a5652f":"#8a4f22"}"/>`).join("");
+ $("water").setAttribute("ry",G.water>3?5:0);$("water").setAttribute("cy",17+(100-G.water)/100*8);$("water").setAttribute("rx",31-(100-G.water)/100*8);
+ $("lclumps").innerHTML=Array.from({length:G.clumps},(_,i)=>`<ellipse cx="${20+((i*31)%72)}" cy="${18+(i%2)*2}" rx="6" ry="3.2" fill="#9b8760"/>`).join("");
+ [...$("leaves").children].forEach((l,i)=>l.classList.toggle("gone",i>=G.leaves));
+ $("vomits").innerHTML=G.vom.map((v,i)=>`<button class="vomit" type="button" data-vom="${i}" aria-label="Limpiar vómito" style="left:${v.x}%;bottom:${v.y}px"><svg viewBox="0 0 42 20"><path d="M4 12c0-6 8-8 14-7 4-4 14-3 18 2 5 1 6 8 0 10-8 3-28 3-32-5z" fill="#b9a24e"/><path d="M12 10l5 2M24 8l3 4M30 12l4-1" stroke="#5f8f3c" stroke-width="2.4" stroke-linecap="round"/></svg></button>`).join("");
+}
+function placeCats(){
+ $("cats").innerHTML=KS.map(k=>`<button class="kitty" type="button" data-cat="${k.i}" aria-label="${esc(catNames[k.i])}" style="width:${Math.round(78*KP[k.i].sc)}px;left:${k.x}%;bottom:${k.y}px;z-index:${100-Math.round(k.y)}"><span class="bub"></span>${catSVG(KP[k.i])}</button>`).join("");
+ KS.forEach(k=>k.el=$("cats").children[k.i]);
+ $("angel").innerHTML=catSVG(KP[4],true);$("angel").setAttribute("aria-label",`${catNames[4]}, nuestro angelito`);
+}
+function say(el,txt,ms=1800){const b=el.querySelector(".bub");if(!b)return;b.textContent=txt;b.classList.add("on");clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove("on"),ms)}
+function fx(cls,x,y,html=""){const s=$("stage"),e=document.createElement(cls==="heart"||cls==="spark"?"div":"span");
+ if(cls==="heart"||cls==="spark"){e.innerHTML=cls==="heart"?`<svg class="heart" viewBox="0 0 24 24" style="left:0;top:0"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>`:`<svg class="spark" viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>`;e.style.cssText=`position:absolute;left:${x}px;top:${y}px;z-index:220;pointer-events:none`}
+ else{e.className=cls;e.style.left=x+"px";e.style.top=y+"px";e.innerHTML=html}
+ s.appendChild(e);setTimeout(()=>e.remove(),1500)}
+const objXY=id=>{const s=$("stage").getBoundingClientRect(),r=$(id).getBoundingClientRect();return [r.left-s.left+r.width/2,r.top-s.top+r.height*.3]};
+function moveCat(k,x,y){k.x=x;k.y=y;k.el.classList.add("walk");k.el.style.left=x+"%";k.el.style.bottom=y+"px";k.el.style.zIndex=100-Math.round(y);setTimeout(()=>k.el&&k.el.classList.remove("walk"),2600)}
+function act(k){
+ if(k.busy>Date.now())return;k.full-=4;k.wet-=5;k.poop+=6;
+ const go=(spot,dx,fn,ms=4800)=>{const [x,y]=SPOT[spot];moveCat(k,x+dx,y-8);k.busy=Date.now()+2700+ms;setTimeout(()=>{if(!k.el)return;fn();},2700)};
+ if(k.full<45&&G.food>4)return go("bowlF",(k.i%2?-4:3),()=>{k.el.classList.add("eat");say(k.el,"ñam ñam");setTimeout(()=>{k.el&&k.el.classList.remove("eat");G.food=Math.max(0,G.food-12);k.full=100;saveG();renderRoom()},3800)});
+ if(k.wet<45&&G.water>4)return go("bowlW",(k.i%2?-3:3),()=>{k.el.classList.add("eat");say(k.el,"glup glup");setTimeout(()=>{k.el&&k.el.classList.remove("eat");G.water=Math.max(0,G.water-10);k.wet=100;saveG();renderRoom()},3500)});
+ if(k.poop>85)return go("litter",0,()=>{say(k.el,"…");setTimeout(()=>{k.poop=0;G.clumps=Math.min(6,G.clumps+1);saveG();renderRoom();if(G.clumps>=4)toast("El arenero necesita una limpiadita")},2500)},3200);
+ if(G.leaves>0&&Math.random()<.07&&!KS.some(o=>o!==k&&o.plant))return go("plant",4,()=>{k.plant=1;k.el.classList.add("eat");say(k.el,"cronch");setTimeout(()=>{if(!k.el)return;k.el.classList.remove("eat");G.leaves--;saveG();renderRoom();
+   setTimeout(()=>{if(!k.el)return;k.plant=0;k.el.classList.add("sick");say(k.el,"¡blegh!",2400);G.vom.push({x:Math.max(6,Math.min(94,k.x+6)),y:Math.max(6,k.y-4)});G.vom=G.vom.slice(-6);saveG();renderRoom();toast(`${catNames[k.i]} se comió la planta y vomitó. Toca el charquito para limpiarlo`);setTimeout(()=>k.el&&k.el.classList.remove("sick"),1400)},6000+Math.random()*5000)},3000)},3400);
+ if(Math.random()<.5){moveCat(k,8+Math.random()*84,6+Math.random()*60);k.busy=Date.now()+3000}
+ else if(Math.random()<.25)say(k.el,["miau","prrr","mrrp?","miau miau"][Math.floor(Math.random()*4)]);
+}
+let aiT=null;
+function startAI(){clearInterval(aiT);aiT=setInterval(()=>{if(document.hidden||!$("v-inicio").classList.contains("on"))return;const k=KS[Math.floor(Math.random()*4)];act(k)},1800)}
+$("stage").addEventListener("click",e=>{
+ const c=e.target.closest("[data-cat]");if(c){const k=KS[+c.dataset.cat],r=c.getBoundingClientRect(),s=$("stage").getBoundingClientRect();say(c,`${catNames[k.i]} · prrr`);for(let i=0;i<3;i++)setTimeout(()=>fx("heart",r.left-s.left+r.width/2-9+(i-1)*14,r.top-s.top),i*150);return}
+ const v=e.target.closest("[data-vom]");if(v){const [x,y]=[v.offsetLeft,v.offsetTop];G.vom.splice(+v.dataset.vom,1);saveG();renderRoom();fx("spark",x-13,y-10);toast("¡Limpio! Gracias por cuidar la casa");return}
+});
+$("angel").onclick=()=>{const r=$("angel").getBoundingClientRect(),s=$("stage").getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>fx(i%2?"spark":"heart",r.left-s.left+r.width/2-10+(i-2)*12,r.top-s.top+10),i*160);toast(`${catNames[4]} te cuida desde arriba`)};
+$("bowlF").onclick=()=>{const [x,y]=objXY("bowlF");for(let i=0;i<8;i++)setTimeout(()=>fx("kib",x-18+Math.random()*36,y-4),i*60);G.food=Math.min(100,G.food+25);saveG();setTimeout(renderRoom,500);
+ if(G.food>=100)toast("¡Plato lleno! Ya vienen…");KS.filter(k=>k.full<80).slice(0,2).forEach(k=>{k.full=30;k.busy=0;act(k)})};
+$("bowlW").onclick=()=>{const [x,y]=objXY("bowlW");for(let i=0;i<7;i++)setTimeout(()=>fx("drop",x-14+Math.random()*28,y-4),i*70);G.water=Math.min(100,G.water+25);saveG();setTimeout(renderRoom,450);if(G.water>=100)toast("¡Agua fresquita!")};
+$("plant").onclick=()=>toast(G.leaves<7?`A la planta le faltan ${7-G.leaves} hojas. Vuelven a crecer con el tiempo`:"La planta está completa… por ahora");
+$("box").onclick=()=>{Object.assign(st,{loc:"Caja",read:null,gen:"",fav:false,lent:false,pend:false});renderLib();show("biblioteca")};
+/* minijuego arenero */
+let gotN=0;
+function openGame(){if(!G.clumps){toast("La arena está limpia");return}
+ gotN=0;const n=G.clumps+2;$("sand").innerHTML=Array.from({length:n},(_,i)=>`<button class="clump" type="button" aria-label="Bolita de arena" style="left:${12+Math.random()*76}%;top:${16+Math.random()*68}%"><svg viewBox="0 0 44 34"><path d="M6 22c-3-8 6-15 14-13 6-6 18-3 19 6 5 4 2 13-6 13H12c-4 0-6-3-6-6z" fill="#a8946c"/><path d="M14 14c3-2 6-2 8 0M26 20c2-1 4-1 6 1" stroke="#c9b88f" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>`).join("");
+ $("gStat").textContent=`Faltan ${n}`;$("game").classList.add("open")}
+$("litter").onclick=openGame;
+$("sand").addEventListener("click",e=>{const c=e.target.closest(".clump");if(!c||c.classList.contains("got"))return;c.classList.add("got");gotN++;const left=$("sand").querySelectorAll(".clump:not(.got)").length;
+ $("gStat").textContent=left?`Faltan ${left}`:"¡Arena limpia! Los gatos te lo agradecen";if(!left){G.clumps=0;saveG();renderRoom();setTimeout(()=>$("game").classList.remove("open"),1300)}});
+$("gClose").onclick=()=>{const left=$("sand").querySelectorAll(".clump:not(.got)").length;G.clumps=Math.min(G.clumps,Math.max(0,left-2));saveG();renderRoom();$("game").classList.remove("open")};
+/* mis gatos */
+$("myCats").onclick=()=>{$("catRows").innerHTML=KP.map((p,i)=>`<div class="cfg">${catSVG(p,p.angel)}<div class="f" style="margin:0"><label for="cn${i}">${esc(p.desc)}</label><input id="cn${i}" maxlength="30" value="${esc(catNames[i])}"></div></div>`).join("");$("catOv").classList.add("open")};
+$("catCancel").onclick=()=>$("catOv").classList.remove("open");
+$("catOv").addEventListener("click",e=>{if(e.target===$("catOv"))$("catOv").classList.remove("open")});
+$("catForm").addEventListener("submit",e=>{e.preventDefault();catNames=KP.map((_,i)=>($("cn"+i).value.trim()||DEFN[i]).slice(0,30));$("catOv").classList.remove("open");placeCats();queue();toast("Nombres guardados")});
+setInterval(()=>{if(document.hidden)return;G.food=Math.max(0,G.food-.05);G.water=Math.max(0,G.water-.06);saveG();if($("v-inicio").classList.contains("on"))renderRoom()},30000);
+
+const ro=new ResizeObserver(()=>renderCase());ro.observe($("rb"));placeCats();startAI();
+/* ---------- persistence ---------- */
+function setSave(cls,txt){$("dot").className="dot "+cls;$("saveTxt").textContent=txt}
+const rowsNow=()=>books.map(b=>[b.t,b.a,b.c,b.g,b.u,b.n,b.e,b.o,b.s,b.rt,b.d,b.fav,b.p,b.cv||""]);
+function docHtml(){const json="[\n"+rowsNow().map(r=>JSON.stringify(r)).join(",\n").replace(/</g,"\\u003c")+"\n]";
+ return SRC.replace(/<script type="application\/json" id="data"[^>]*>[\s\S]*?<\/script>/,()=>`<script type="application/json" id="data" data-at="${Date.now()}">${json}</`+`script>`).replace(/<script type="application\/json" id="catsData">[\s\S]*?<\/script>/,()=>`<script type="application/json" id="catsData">${JSON.stringify(catNames).replace(/</g,"\\u003c")}</`+`script>`)}
+const OFF=!(window.claude&&window.claude.use),KEY="mi-biblioteca-v2",APP=window.BibApp||null;
+function appSave(){APP.save(JSON.stringify({at:Date.now(),rows:rowsNow(),cats:catNames}))}
+function queue(){dirty=true;
+ if(APP){try{appSave();dirty=false;setSave("","Guardado en el teléfono")}catch{setSave("off","No se pudo guardar")}return}
+ if(OFF){try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),rows:rowsNow(),cats:catNames}));dirty=false;setSave("","Guardado en este navegador")}catch{setSave("off","No se pudo guardar")}return}
+ if(!art){setSave("off","Solo lectura: los cambios no se guardan");return}
+ setSave("busy","Guardando…");clearTimeout(timer);timer=setTimeout(save,1200)}
+async function save(){try{await art.publish(docHtml());dirty=false;setSave("","Guardado")}
+ catch(err){const c=err&&err.code;setSave("off",c==="conflict"?"Otra versión se guardó; recargando":(c==="not_writer"||c==="not_granted")?"Solo lectura":"No se pudo guardar")}}
+window.addEventListener("beforeunload",e=>{if(dirty&&!OFF)e.preventDefault()});
+async function down(name,blob){
+ if(dl){try{await dl.save({filename:name,data:blob});toast("Descargado: "+name)}catch{toast("Descarga cancelada")}return}
+ if(APP){const r=new FileReader();r.onload=()=>{try{toast(APP.saveFile(name,blob.type||"application/octet-stream",String(r.result).split(",")[1]))}catch{toast("No se pudo guardar el archivo")}};r.readAsDataURL(blob);return}
+ if(OFF){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
+ toast("La descarga no está disponible aquí")}
+$("csv").onclick=()=>{const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+ const csv="\uFEFF"+[["Título","Autor","Categoría","Género","Ubicación","Cant.","Editorial / colección","Notas","Estado","Valoración","Terminado","Favorito","Prestado a"],...rowsNow().map(r=>{r=r.slice(0,13);r[11]=r[11]?"Sí":"";r[9]=r[9]||"";return r})].map(r=>r.map(q).join(",")).join("\r\n");
+ down("Inventario de libros.csv",new Blob([csv],{type:"text/csv"}))};
+$("html").onclick=()=>down("Mi biblioteca.html",new Blob([docHtml()],{type:"text/html"}));
+
+const useCats=v=>{if(Array.isArray(v))v.forEach((n,i)=>{if(typeof n==="string"&&n.trim()&&i<5)catNames[i]=n.trim().slice(0,30)})};
+if(APP){let sv=null;try{sv=JSON.parse(APP.load()||"null")}catch{}
+ if(sv&&Array.isArray(sv.rows)){books=sv.rows.map(toBook);useCats(sv.cats);placeCats()}else{try{appSave()}catch{}}}
+else if(OFF){try{const sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv)useCats(sv.cats);if(sv&&sv.at>(+$("data").dataset.at||0)&&Array.isArray(sv.rows))books=sv.rows.map(toBook)}catch{}}
+render();show(location.hash.slice(1)||"inicio");
+if(!OFF){claude.use("artifact").then(a=>{art=a;setSave(a?"":"off",a?"Guardado automático":"Solo lectura")});claude.use("downloads").then(d=>{dl=d})}
+else setSave("",APP?"Guardado en el teléfono":"Sin conexión: guarda en este navegador");
+}
+</script>
+</body>
+</html>
